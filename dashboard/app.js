@@ -345,6 +345,14 @@
     );
   }
 
+  function peerSummaryText() {
+    var ps = DATA.peer_summary;
+    if (!ps) return '';
+    var median = ps.median_value_vs_peer === null || ps.median_value_vs_peer === undefined ? 'n/a' : ps.median_value_vs_peer.toFixed(2) + 'x';
+    var bold = ps.most_aggressive_name ? '; the boldest call is ' + ps.most_aggressive_name + ' at ' + (ps.most_aggressive_value_vs_peer === null || ps.most_aggressive_value_vs_peer === undefined ? 'n/a' : ps.most_aggressive_value_vs_peer.toFixed(2) + 'x') + ' of its peer\u2019s market cap.' : '.';
+    return 'Closest live peer: the model prices ' + ps.above_peer_mcap + ' of ' + ps.rows + ' rows above their closest traded peer\u2019s market cap, ' + ps.about_peer_mcap + ' about it and ' + ps.below_peer_mcap + ' below it. The median implied value is ' + median + ' the peer\u2019s market cap' + bold;
+  }
+
   function modelPanel() {
     var m = DATA.model;
     var cal = DATA.calibration;
@@ -374,7 +382,8 @@
           )),
           el('tbody', null, calibRows)
         )
-      )
+      ),
+      el('p', { class: 'sub', text: peerSummaryText() })
     );
   }
 
@@ -421,6 +430,25 @@
             el('span', { class: 'num', text: 'TVL ' + fmtUsd(c.tvl_usd) + '  ·  mcap ' + fmtUsd(c.mcap_usd) + '  ·  ' + fmtMult(c.mcap_tvl_ratio) })
           );
         }))
+      ));
+    }
+    var peer = null;
+    if (DATA.peers) {
+      for (var pi = 0; pi < DATA.peers.length; pi++) {
+        if (DATA.peers[pi].slug === slug) { peer = DATA.peers[pi]; break; }
+      }
+    }
+    if (peer) {
+      dialog.appendChild(el('section', { class: 'detail-section' },
+        el('h3', { text: 'Closest live peer' }),
+        el('div', { class: 'equation' },
+          el('div', null, el('span', { text: 'Peer' }), el('b', { class: 'num', text: peer.peer_name })),
+          el('div', null, el('span', { text: 'Peer market cap' }), el('b', { class: 'num', text: fmtUsd(peer.peer_mcap_usd) })),
+          el('div', null, el('span', { text: 'Peer mcap / TVL' }), el('b', { class: 'num', text: fmtMult(peer.peer_mcap_tvl_ratio) })),
+          el('div', null, el('span', { text: 'Implied value vs peer' }), el('b', { class: 'num', text: peer.value_vs_peer.toFixed(2) + 'x' })),
+          el('div', null, el('span', { text: 'Gap vs peer market cap' }), el('b', { class: 'num', text: (peer.peer_gap_pct >= 0 ? '+' : '') + peer.peer_gap_pct.toFixed(1) + '%' }))
+        ),
+        el('p', { class: 'sub', text: peer.verdict })
       ));
     }
     dialog.appendChild(el('section', { class: 'detail-section' },
